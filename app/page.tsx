@@ -271,18 +271,17 @@ function ArithmeticPreview({ operation }: { operation: ArithmeticOperation }) {
   const steps =
     operation === "Addition"
       ? [
-          "Decode both operands",
-          "Align exponents",
+          "Align binary points by matching exponents",
           "Add significands",
-          "Normalize and round",
-          "Encode result",
+          "Normalize result and check for overflow/underflow",
+          "Round and renormalize if necessary",
         ]
       : [
-          "Decode both operands",
-          "Determine result sign and exponent",
+          "Add exponents (E1 + E2 - 127 for biased exponents)",
           "Multiply significands",
-          "Normalize and round",
-          "Encode result",
+          "Normalize result and check for overflow/underflow",
+          "Round and renormalize if necessary",
+          "Determine the result sign from the operand signs",
         ];
 
   return (

@@ -22,7 +22,7 @@ describe("Machine 2 interface", () => {
     expect(roundingTab.getAttribute("aria-selected")).toBe("true");
     expect(roundingTab.classList.contains("is-active")).toBe(true);
     expect(
-      screen.getByRole("heading", { name: "Demonstrate rounding methods" }),
+      screen.getByRole("heading", { name: "Round a value" }),
     ).toBeTruthy();
     const roundingPanel = screen.getByRole("tabpanel", { name: "Rounding" });
     fireEvent.change(within(roundingPanel).getByLabelText("Input format"), {
@@ -57,7 +57,22 @@ describe("Machine 2 interface", () => {
     expect(
       screen.getByPlaceholderText("Enter an IEEE-754 hex value"),
     ).toBeTruthy();
-    expect(screen.getByText("Align exponents")).toBeTruthy();
+    expect(
+      screen.getByText("Align binary points by matching exponents"),
+    ).toBeTruthy();
+    const additionSteps = within(
+      screen.getByRole("region", { name: "Addition steps" }),
+    ).getAllByRole("listitem");
+    expect(
+      additionSteps.map(
+        (step) => step.querySelector(".step-name")?.textContent,
+      ),
+    ).toEqual([
+      "Align binary points by matching exponents",
+      "Add significands",
+      "Normalize result and check for overflow/underflow",
+      "Round and renormalize if necessary",
+    ]);
     fireEvent.change(screen.getByLabelText("Operation"), {
       target: { value: "Multiplication" },
     });
@@ -65,6 +80,20 @@ describe("Machine 2 interface", () => {
       screen.getByRole("heading", { name: "Multiplication steps" }),
     ).toBeTruthy();
     expect(screen.getByText("Multiply significands")).toBeTruthy();
+    const multiplicationSteps = within(
+      screen.getByRole("region", { name: "Multiplication steps" }),
+    ).getAllByRole("listitem");
+    expect(
+      multiplicationSteps.map(
+        (step) => step.querySelector(".step-name")?.textContent,
+      ),
+    ).toEqual([
+      "Add exponents (E1 + E2 - 127 for biased exponents)",
+      "Multiply significands",
+      "Normalize result and check for overflow/underflow",
+      "Round and renormalize if necessary",
+      "Determine the result sign from the operand signs",
+    ]);
     expect(
       screen.getByRole("button", { name: "Multiply values" }),
     ).toHaveProperty("disabled", true);
