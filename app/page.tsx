@@ -1,69 +1,342 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+
+const tabs = [
+  { id: "conversion", label: "Convert" },
+  { id: "rounding", label: "Rounding" },
+  { id: "arithmetic", label: "Arithmetic" },
+] as const;
+
+type TabId = (typeof tabs)[number]["id"];
+type ArithmeticOperation = "Addition" | "Multiplication";
+type RoundingInputFormat = "Decimal value" | "Binary32 bit pattern";
+type OperandFormat = "Decimal value" | "IEEE-754 hex";
+
+const roundingModes = [
+  "Round to nearest, ties to even",
+  "Round toward zero",
+  "Round toward positive infinity",
+  "Round toward negative infinity",
+] as const;
 
 export default function Home() {
+  const [activeTab, setActiveTab] = useState<TabId>("conversion");
+  const [roundingInputFormat, setRoundingInputFormat] =
+    useState<RoundingInputFormat>("Decimal value");
+  const [arithmeticOperation, setArithmeticOperation] =
+    useState<ArithmeticOperation>("Addition");
+  const [firstOperandFormat, setFirstOperandFormat] =
+    useState<OperandFormat>("Decimal value");
+  const [secondOperandFormat, setSecondOperandFormat] =
+    useState<OperandFormat>("Decimal value");
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="machine-page">
+      <header className="page-heading">
+        <h1>Binary 32-bit Floating-Point Machine</h1>
+      </header>
+
+      <div className="operation-tabs" role="tablist" aria-label="Operations">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            id={`${tab.id}-tab`}
+            className={
+              activeTab === tab.id ? "operation-tab is-active" : "operation-tab"
+            }
+            type="button"
+            role="tab"
+            aria-selected={activeTab === tab.id}
+            aria-controls={`${tab.id}-panel`}
+            onClick={() => setActiveTab(tab.id)}
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <section
+        id="conversion-panel"
+        className="operation-panel"
+        role="tabpanel"
+        aria-labelledby="conversion-tab"
+        hidden={activeTab !== "conversion"}
+      >
+        <div className="panel-heading">
+          <h2>Convert a decimal number</h2>
+        </div>
+
+        <div className="operation-form operation-form--conversion">
+          <label className="field">
+            <span>Decimal representation</span>
+            <input type="text" placeholder="ex. 12.50" />
+          </label>
+          <button className="action-button" type="button" disabled>
+            Convert
+          </button>
+        </div>
+
+        <ConversionResult />
+      </section>
+
+      <section
+        id="rounding-panel"
+        className="operation-panel"
+        role="tabpanel"
+        aria-labelledby="rounding-tab"
+        hidden={activeTab !== "rounding"}
+      >
+        <div className="panel-heading">
+          <h2>Round a value</h2>
+        </div>
+
+        <div className="operation-form">
+          <label className="field">
+            <span>Input format</span>
+            <select
+              value={roundingInputFormat}
+              onChange={(event) => {
+                setRoundingInputFormat(
+                  event.target.value === "Binary32 bit pattern"
+                    ? "Binary32 bit pattern"
+                    : "Decimal value",
+                );
+              }}
+            >
+              <option>Decimal value</option>
+              <option>Binary32 bit pattern</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>{roundingInputFormat}</span>
+            <input
+              type="text"
+              placeholder={
+                roundingInputFormat === "Decimal value"
+                  ? "Enter a decimal value"
+                  : "Enter 32 binary digits"
+              }
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </label>
+          <label className="field">
+            <span>Target precision</span>
+            <input type="number" min="1" placeholder="Enter target precision" />
+          </label>
+          <label className="field">
+            <span>Precision unit</span>
+            <select defaultValue="Decimal digits">
+              <option>Decimal digits</option>
+              <option>Binary bits</option>
+            </select>
+          </label>
+          <button className="action-button" type="button" disabled>
+            Preview rounding
+          </button>
         </div>
-      </main>
-    </div>
+
+        <RoundingPreview />
+      </section>
+
+      <section
+        id="arithmetic-panel"
+        className="operation-panel"
+        role="tabpanel"
+        aria-labelledby="arithmetic-tab"
+        hidden={activeTab !== "arithmetic"}
+      >
+        <div className="panel-heading">
+          <h2>Binary32 arithmetic</h2>
+        </div>
+
+        <div className="operation-form operation-form--arithmetic">
+          <label className="field">
+            <span>Operation</span>
+            <select
+              value={arithmeticOperation}
+              onChange={(event) => {
+                setArithmeticOperation(
+                  event.target.value === "Multiplication"
+                    ? "Multiplication"
+                    : "Addition",
+                );
+              }}
+            >
+              <option>Addition</option>
+              <option>Multiplication</option>
+            </select>
+          </label>
+          <div className="operand-grid">
+            <OperandField
+              label="First operand"
+              format={firstOperandFormat}
+              onFormatChange={setFirstOperandFormat}
+            />
+            <OperandField
+              label="Second operand"
+              format={secondOperandFormat}
+              onFormatChange={setSecondOperandFormat}
+            />
+          </div>
+          <button className="action-button" type="button" disabled>
+            {arithmeticOperation === "Addition"
+              ? "Add values"
+              : "Multiply values"}
+          </button>
+        </div>
+
+        <ArithmeticPreview operation={arithmeticOperation} />
+      </section>
+    </main>
+  );
+}
+
+function OperandField({
+  label,
+  format,
+  onFormatChange,
+}: {
+  label: string;
+  format: OperandFormat;
+  onFormatChange: (format: OperandFormat) => void;
+}) {
+  return (
+    <fieldset className="operand-field">
+      <legend>{label}</legend>
+      <label className="field">
+        <span>Input format</span>
+        <select
+          aria-label={`${label} format`}
+          value={format}
+          onChange={(event) => {
+            onFormatChange(
+              event.target.value === "IEEE-754 hex"
+                ? "IEEE-754 hex"
+                : "Decimal value",
+            );
+          }}
+        >
+          <option>Decimal value</option>
+          <option>IEEE-754 hex</option>
+        </select>
+      </label>
+      <label className="field">
+        <span>{format}</span>
+        <input
+          type="text"
+          placeholder={
+            format === "Decimal value"
+              ? "Enter a decimal value"
+              : "Enter an IEEE-754 hex value"
+          }
+        />
+      </label>
+    </fieldset>
+  );
+}
+
+function RoundingPreview() {
+  return (
+    <section className="result-panel" aria-label="Rounding mode previews">
+      <div className="result-heading">
+        <div>
+          <h3>Rounding previews</h3>
+          <p>Each mode will show a result when calculations are implemented.</p>
+        </div>
+        <span className="result-status">Not calculated</span>
+      </div>
+      <div className="rounding-preview">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Rounding mode</th>
+              <th scope="col">Result preview</th>
+            </tr>
+          </thead>
+          <tbody>
+            {roundingModes.map((mode) => (
+              <tr key={mode}>
+                <th scope="row">{mode}</th>
+                <td>Not calculated</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+function ArithmeticPreview({ operation }: { operation: ArithmeticOperation }) {
+  const steps =
+    operation === "Addition"
+      ? [
+          "Decode both operands",
+          "Align exponents",
+          "Add significands",
+          "Normalize and round",
+          "Encode result",
+        ]
+      : [
+          "Decode both operands",
+          "Determine result sign and exponent",
+          "Multiply significands",
+          "Normalize and round",
+          "Encode result",
+        ];
+
+  return (
+    <section className="result-panel" aria-label={`${operation} steps`}>
+      <div className="result-heading">
+        <div>
+          <h3>{operation} steps</h3>
+          <p>Step-by-step result placeholders; no arithmetic is performed.</p>
+        </div>
+        <span className="result-status">Not calculated</span>
+      </div>
+      <ol className="step-list">
+        {steps.map((step, index) => (
+          <li className="step-item" key={step}>
+            <span className="step-number">Step {index + 1}</span>
+            <span className="step-name">{step}</span>
+            <span className="step-placeholder">Not calculated</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function ConversionResult() {
+  return (
+    <section className="conversion-result" aria-label="Conversion result">
+      <h3>Result</h3>
+      <div className="bit-fields">
+        {[
+          ["Sign (1 bit)", "bit-field--sign"],
+          ["Exponent (8 bits)", "bit-field--exponent"],
+          ["Fraction (23 bits)", "bit-field--fraction"],
+        ].map(([label, className]) => (
+          <div className={`bit-field ${className}`} key={label}>
+            <span>{label}</span>
+            <span className="result-placeholder">Not calculated</span>
+          </div>
+        ))}
+      </div>
+      <div className="result-outputs">
+        <div className="result-output result-output--binary">
+          <span>Full bit pattern</span>
+          <span className="result-placeholder">Not calculated</span>
+        </div>
+        <div className="result-output">
+          <span>Hexadecimal</span>
+          <span className="result-placeholder">Not calculated</span>
+        </div>
+        <div className="result-output">
+          <span>Stored decimal value</span>
+          <span className="result-placeholder">Not calculated</span>
+        </div>
+      </div>
+    </section>
   );
 }
