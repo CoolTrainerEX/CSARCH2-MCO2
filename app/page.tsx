@@ -269,6 +269,10 @@ function OperandField({
   );
 }
 
+function groupBits(bits: string): string {
+  return bits.replace(/\B(?=(\d{4})+(?!\d))/g, " ");
+}
+
 function RoundingPreview() {
   return (
     <section className="result-panel" aria-label="Rounding mode previews">
@@ -343,8 +347,16 @@ function ArithmeticPreview({ operation }: { operation: ArithmeticOperation }) {
 function ConversionResult({ result }: { result: BinConversion | null }) {
   const bitFields = [
     ["Sign (1 bit)", "bit-field--sign", result?.signBit],
-    ["Exponent (8 bits)", "bit-field--exponent", result?.expBits],
-    ["Fraction (23 bits)", "bit-field--fraction", result?.fracBits],
+    [
+      "Exponent (8 bits)",
+      "bit-field--exponent",
+      result ? groupBits(result.expBits) : undefined,
+    ],
+    [
+      "Fraction (23 bits)",
+      "bit-field--fraction",
+      result ? groupBits(result.fracBits) : undefined,
+    ],
   ] as const;
 
   return (
