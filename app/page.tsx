@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { convertDecToBin32, type BinConversion } from "@/lib/dec2sp";
+import { roundValue, type PrecisionUnit, type RoundingResult } from "@/lib/rounding";
 
 const tabs = [
   { id: "conversion", label: "Convert" },
@@ -31,10 +32,20 @@ export default function Home() {
     useState<OperandFormat>("Decimal value");
   const [secondOperandFormat, setSecondOperandFormat] =
     useState<OperandFormat>("Decimal value");
-  const [decimalInput, setDecimalInput] = useState("");
+  const [decimalInput, setDecimalInput] = 
+    useState("");
   const [conversionResult, setConversionResult] =
     useState<BinConversion | null>(null);
-  const [conversionError, setConversionError] = useState<string | null>(null);
+  const [conversionError, setConversionError] = 
+    useState<string | null>(null);
+  const [roundingInput, setRoundingInput] = 
+    useState("");
+  const [roundingPrecision, setRoundingPrecision] = 
+    useState("");
+  const [precisionUnit, setPrecisionUnit] =
+    useState<PrecisionUnit>("Decimal digits");
+  const [roundingResult, setRoundingResult] =
+    useState<RoundingResult | null>(null);
 
   function handleConvert() {
     const response = convertDecToBin32(decimalInput);
@@ -45,6 +56,10 @@ export default function Home() {
       setConversionResult(null);
       setConversionError(response.error);
     }
+  }
+
+  function handleRound() {
+    setRoundingResult(roundValue(roundingInput, roundingInputFormat, roundingPrecision, precisionUnit),);
   }
   
   return (
@@ -125,7 +140,12 @@ export default function Home() {
           <h2>Round a value</h2>
         </div>
 
-        <div className="operation-form">
+        <div
+          className="operation-form"
+          onKeyDown={(event) => {
+            if (event.key === "Enter") handleRound();
+          }}
+        >
           <label className="field">
             <span>Input format</span>
             <select
@@ -151,25 +171,48 @@ export default function Home() {
                   ? "Enter a decimal value"
                   : "Enter 32 binary digits"
               }
+              value={roundingInput}
+              onChange={(event) => setRoundingInput(event.target.value)}
             />
           </label>
           <label className="field">
             <span>Target precision</span>
-            <input type="number" min="1" placeholder="Enter target precision" />
+            <input
+              type="number"
+              min="1"
+              placeholder="Enter target precision"
+              value={roundingPrecision}
+              onChange={(event) => setRoundingPrecision(event.target.value)}
+            />
           </label>
           <label className="field">
             <span>Precision unit</span>
-            <select defaultValue="Decimal digits">
+            <select
+              value={precisionUnit}
+              onChange={(event) =>
+                setPrecisionUnit(event.target.value as PrecisionUnit)
+              }
+            >
               <option>Decimal digits</option>
               <option>Binary bits</option>
             </select>
           </label>
-          <button className="action-button" type="button" disabled>
+          <button
+            className="action-button"
+            type="button"
+            onClick={handleRound}
+          >
             Preview rounding
           </button>
         </div>
 
-        <RoundingPreview />
+        {roundingResult && !roundingResult.ok && (
+          <p className="error-message" role="alert">
+            {roundingResult.error}
+          </p>
+        )}
+
+        <RoundingPreview result={roundingResult} />
       </section>
 
       <section
@@ -273,15 +316,22 @@ function groupBits(bits: string): string {
   return bits.replace(/\B(?=(\d{4})+(?!\d))/g, " ");
 }
 
-function RoundingPreview() {
+function RoundingPreview({ result }: { result: RoundingResult | null }) {
+  const rows = result?.ok ? result.rows : null;
   return (
     <section className="result-panel" aria-label="Rounding mode previews">
       <div className="result-heading">
         <div>
           <h3>Rounding previews</h3>
-          <p>Each mode will show a result when calculations are implemented.</p>
+          <p>
+            {result?.ok
+              ? `Exact input value: ${result.input}`
+              : "Each mode will show a result after you preview rounding."}
+          </p>
         </div>
-        <span className="result-status">Not calculated</span>
+        <span className="result-status">
+          {rows ? "Calculated" : "Not calculated"}
+        </span>
       </div>
       <div className="rounding-preview">
         <table>
@@ -292,12 +342,15 @@ function RoundingPreview() {
             </tr>
           </thead>
           <tbody>
-            {roundingModes.map((mode) => (
-              <tr key={mode}>
-                <th scope="row">{mode}</th>
-                <td>Not calculated</td>
-              </tr>
-            ))}
+            {roundingModes.map((mode) => {
+              const row = rows?.find((r) => r.label === mode);
+              return (
+                <tr key={mode}>
+                  <th scope="row">{mode}</th>
+                  <td>{row ? row.value : "Not calculated"}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
