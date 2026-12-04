@@ -624,7 +624,7 @@ function ConversionResult({ result }: { result: BinConversion | null }) {
         <div className="result-output">
           <span>Hexadecimal</span>
           <span className="result-placeholder">
-            {result ? result.hex : "Not calculated"}
+            {result ? `0x${result.hex}` : "Not calculated"}
           </span>
         </div>
         <div className="result-output">
