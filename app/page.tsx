@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { convertDecToBin32, type BinConversion } from "@/lib/dec2sp";
 
 const tabs = [
   { id: "conversion", label: "Convert" },
@@ -30,7 +31,22 @@ export default function Home() {
     useState<OperandFormat>("Decimal value");
   const [secondOperandFormat, setSecondOperandFormat] =
     useState<OperandFormat>("Decimal value");
+  const [decimalInput, setDecimalInput] = useState("");
+  const [conversionResult, setConversionResult] =
+    useState<BinConversion | null>(null);
+  const [conversionError, setConversionError] = useState<string | null>(null);
 
+  function handleConvert() {
+    const response = convertDecToBin32(decimalInput);
+    if (response.ok) {
+      setConversionResult(response.data);
+      setConversionError(null);
+    } else {
+      setConversionResult(null);
+      setConversionError(response.error);
+    }
+  }
+  
   return (
     <main className="machine-page">
       <header className="page-heading">
@@ -70,14 +86,32 @@ export default function Home() {
         <div className="operation-form operation-form--conversion">
           <label className="field">
             <span>Decimal representation</span>
-            <input type="text" placeholder="ex. 12.50" />
+            <input
+              type="text"
+              placeholder="ex. 12.50"
+              value={decimalInput}
+              onChange={(event) => setDecimalInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") handleConvert();
+              }}
+            />
           </label>
-          <button className="action-button" type="button" disabled>
+          <button
+            className="action-button"
+            type="button"
+            onClick={handleConvert}
+          >
             Convert
           </button>
         </div>
 
-        <ConversionResult />
+        {conversionError && (
+          <p className="error-message" role="alert">
+            {conversionError}
+          </p>
+        )}
+
+        <ConversionResult result={conversionResult} />
       </section>
 
       <section
@@ -306,34 +340,44 @@ function ArithmeticPreview({ operation }: { operation: ArithmeticOperation }) {
   );
 }
 
-function ConversionResult() {
+function ConversionResult({ result }: { result: BinConversion | null }) {
+  const bitFields = [
+    ["Sign (1 bit)", "bit-field--sign", result?.signBit],
+    ["Exponent (8 bits)", "bit-field--exponent", result?.expBits],
+    ["Fraction (23 bits)", "bit-field--fraction", result?.fracBits],
+  ] as const;
+
   return (
     <section className="conversion-result" aria-label="Conversion result">
-      <h3>Result</h3>
+      <h3>Result {result ? `(${result.type})` : ""}</h3>
       <div className="bit-fields">
-        {[
-          ["Sign (1 bit)", "bit-field--sign"],
-          ["Exponent (8 bits)", "bit-field--exponent"],
-          ["Fraction (23 bits)", "bit-field--fraction"],
-        ].map(([label, className]) => (
+        {bitFields.map(([label, className, value]) => (
           <div className={`bit-field ${className}`} key={label}>
             <span>{label}</span>
-            <span className="result-placeholder">Not calculated</span>
+            <span className="result-placeholder">
+              {value ?? "Not calculated"}
+            </span>
           </div>
         ))}
       </div>
       <div className="result-outputs">
         <div className="result-output result-output--binary">
           <span>Full bit pattern</span>
-          <span className="result-placeholder">Not calculated</span>
+          <span className="result-placeholder">
+            {result ? result.fullBits : "Not calculated"}
+          </span>
         </div>
         <div className="result-output">
           <span>Hexadecimal</span>
-          <span className="result-placeholder">Not calculated</span>
+          <span className="result-placeholder">
+            {result ? result.hex : "Not calculated"}
+          </span>
         </div>
         <div className="result-output">
           <span>Stored decimal value</span>
-          <span className="result-placeholder">Not calculated</span>
+          <span className="result-placeholder">
+            {result ? result.storedDec : "Not calculated"}
+          </span>
         </div>
       </div>
     </section>
